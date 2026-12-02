@@ -534,6 +534,7 @@ body.m-tblpen #btnCfg,body.m-tblpen #btnReset,body.m-tblpen #btnView,body.m-tblp
   <details>
     <summary>변경 이력</summary>
     <ul>
+      <li>2026.12.02. 선정기준표: 글자가 칸을 넘는 경우(주거용재산 한도액 등) PC 글꼴에 맞춰 글자 크기를 자동으로 줄이도록 수정</li>
       <li>2026.12.02. 맨 윗줄의 '인터넷 연결 없이 작동' 문구 삭제</li>
       <li>2026.12.02. 첫 화면 선정기준표 메뉴의 안내 설명 문구 삭제</li>
       <li>2026.12.02. 인쇄 시 칸 색(배경)이 빠지던 문제 수정 — 브라우저 '배경 그래픽' 설정과 관계없이 엑셀과 같은 색으로 인쇄</li>
@@ -1407,9 +1408,24 @@ const XL=JSON.parse(q("#xlData").textContent);
 (function(){ const st=document.createElement("style"); st.textContent=XL.css; document.head.appendChild(st); })();
 const XL_NAT={w:0,h:0};
 function xlShrink(root){
+  const w=root.querySelector(".xlwrap"); if(w) w.style.zoom=1;   // 원래 크기에서 측정
   root.querySelectorAll("td.shr").forEach(td=>{ let fs=parseFloat(getComputedStyle(td).fontSize), n=0;
     td.querySelectorAll("span").forEach(sp=>sp.style.fontSize="inherit");
     while(td.scrollWidth>td.clientWidth+1&&n<40){ fs*=0.95; td.style.fontSize=fs+"px"; n++; } });
+  // 줄바꿈 없는 글자가 칸(오른쪽 빈 칸 포함)을 넘으면 글자 크기를 줄임 — PC마다 글꼴 폭이 달라도 틀을 넘지 않게
+  root.querySelectorAll("td > .t").forEach(t=>{
+    const td=t.parentElement; let avail=td.clientWidth;
+    const al=getComputedStyle(td).textAlign;
+    if(al==="left"||al==="start"){ let n=td.nextElementSibling; while(n&&n.textContent.trim()===""&&n.rowSpan===1&&n.colSpan>=1){ avail+=n.offsetWidth; n=n.nextElementSibling; } }
+    avail-=6;
+    const tw=t.getBoundingClientRect().width;
+    if(tw>avail&&avail>10){
+      const f=avail/tw;
+      const fs=parseFloat(getComputedStyle(td).fontSize);
+      t.querySelectorAll("span").forEach(sp=>{ sp.style.fontSize=(parseFloat(getComputedStyle(sp).fontSize)*f)+"px"; });
+      td.style.fontSize=(fs*f)+"px";
+    }
+  });
 }
 function xlFit(print){
   const w=q("#xlHost .xlwrap"); if(!w) return;
