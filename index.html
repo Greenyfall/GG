@@ -150,7 +150,7 @@ body.m-tblpen #btnCfg,body.m-tblpen #btnReset,body.m-tblpen #btnView,body.m-tblp
 <body>
 <header>
   <h1 id="appTitle">복지대상자 선정기준 판정</h1>
-  <span class="meta" id="appMeta">국민기초생활보장 · 기초연금 · 소득인정액 자동계산 · 인터넷 연결 없이 작동</span>
+  <span class="meta" id="appMeta">국민기초생활보장 · 기초연금 · 소득인정액 자동계산</span>
   <span class="sp"></span>
   <button id="btnHome" type="button" class="modeBtn">⌂ 처음 화면</button>
   <label style="font-size:13px" id="yearWrap" class="modeBtn nbOnly">적용 연도
@@ -534,6 +534,7 @@ body.m-tblpen #btnCfg,body.m-tblpen #btnReset,body.m-tblpen #btnView,body.m-tblp
   <details>
     <summary>변경 이력</summary>
     <ul>
+      <li>2026.12.02. 맨 윗줄의 '인터넷 연결 없이 작동' 문구 삭제</li>
       <li>2026.12.02. 첫 화면 선정기준표 메뉴의 안내 설명 문구 삭제</li>
       <li>2026.12.02. 인쇄 시 칸 색(배경)이 빠지던 문제 수정 — 브라우저 '배경 그래픽' 설정과 관계없이 엑셀과 같은 색으로 인쇄</li>
       <li>2026.12.02. 선정기준표 메뉴를 엑셀 출력 화면 그대로 표시하도록 변경 — 「선정기준표(기초생활보장)」 1쪽(2026·2027년), 「선정기준표(기초연금)」 2쪽</li>
@@ -1382,7 +1383,7 @@ q("#pcfgDefault").onclick=()=>{ if(!confirm("기초연금 기준값을 기본값
 
 /* 시작 메뉴 · 모드 전환 */
 let MODE="home";
-const META={home:"국민기초생활보장 · 기초연금 · 소득인정액 자동계산 · 인터넷 연결 없이 작동",
+const META={home:"국민기초생활보장 · 기초연금 · 소득인정액 자동계산",
   nb:"국민기초생활보장 생계·의료·주거·교육급여 · 소득인정액 자동계산",
   pen:"기초연금 선정 · 급여액 산정 (2026년 기초연금 사업안내 기준)",
   tblnb:"엑셀 선정기준표 출력 화면 (기초생활보장)",
