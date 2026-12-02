@@ -534,6 +534,7 @@ body.m-tblpen #btnCfg,body.m-tblpen #btnReset,body.m-tblpen #btnView,body.m-tblp
   <details>
     <summary>변경 이력</summary>
     <ul>
+      <li>2026.12.02. 선정기준표 인쇄: 왼쪽 여백을 오른쪽과 같게 맞추고 A4 용지를 가득 채우도록 변경</li>
       <li>2026.12.02. 선정기준표: 글자가 칸을 넘는 경우(주거용재산 한도액 등) PC 글꼴에 맞춰 글자 크기를 자동으로 줄이도록 수정</li>
       <li>2026.12.02. 맨 윗줄의 '인터넷 연결 없이 작동' 문구 삭제</li>
       <li>2026.12.02. 첫 화면 선정기준표 메뉴의 안내 설명 문구 삭제</li>
@@ -1430,10 +1431,17 @@ function xlShrink(root){
 function xlFit(print){
   const w=q("#xlHost .xlwrap"); if(!w) return;
   w.style.zoom=1; XL_NAT.w=w.offsetWidth; XL_NAT.h=w.offsetHeight;
-  let z;
-  if(print){ z=Math.min(700/XL_NAT.w, 1005/XL_NAT.h); }      // A4 세로, 여백 12mm
-  else { const avail=Math.max(320,q("#xlHost").clientWidth-4); z=Math.min(1,avail/XL_NAT.w); }
-  w.style.zoom=z;
+  const host=q("#xlHost");
+  if(print){
+    // A4 세로(여백 상하좌우 12mm, 인쇄 영역 186×273mm)를 가로·세로 모두 채움 → 왼쪽·오른쪽 여백이 같아짐
+    const PW=702, PH=1028, sx=PW/XL_NAT.w, sy=PH/XL_NAT.h;
+    w.style.transformOrigin="0 0"; w.style.transform=`scale(${sx},${sy})`;
+    host.style.width=PW+"px"; host.style.height=PH+"px"; host.style.overflow="hidden"; host.style.margin="0 auto";
+    return;
+  }
+  w.style.transform=""; host.style.width=""; host.style.height=""; host.style.overflow=""; host.style.margin="";
+  const avail=Math.max(320,host.clientWidth-4);
+  w.style.zoom=Math.min(1,avail/XL_NAT.w);
 }
 function showXl(){
   const pen=MODE==="tblpen", y=q("#tYear").value;
