@@ -129,7 +129,8 @@ body.m-tblpen #btnCfg,body.m-tblpen #btnReset,body.m-tblpen #btnView,body.m-tblp
   @page{size:A4;margin:0}
   html,body{margin:0!important}
   body{padding:12mm!important}
-  body.m-tblnb,body.m-tblpen{padding:10mm!important}
+  body.m-tblnb,body.m-tblpen{padding:10mm 10mm 0!important}
+  body.m-tblnb #tmain,body.m-tblpen #tmain{break-inside:avoid;page-break-inside:avoid}
   *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
   body{background:#fff;font-size:11.5px}
   header,.left,.noprint,#cfg,#pcfg,#home,.btns{display:none!important}
@@ -537,6 +538,7 @@ body.m-tblpen #btnCfg,body.m-tblpen #btnReset,body.m-tblpen #btnView,body.m-tblp
   <details>
     <summary>변경 이력</summary>
     <ul>
+      <li>2026.12.02. 선정기준표 인쇄: PC 글꼴에 따라 아래쪽 1~2행이 잘리던 문제 추가 수정(잘라내기 해제, 인쇄 배치로 다시 맞춤)</li>
       <li>2026.12.02. 인쇄 시 브라우저 머리말·꼬리말(날짜·주소) 제거, 선정기준표 아래쪽이 잘리던 문제 수정</li>
       <li>2026.12.02. 선정기준표 인쇄: 왼쪽 여백을 오른쪽과 같게 맞추고 A4 용지를 가득 채우도록 변경</li>
       <li>2026.12.02. 선정기준표: 글자가 칸을 넘는 경우(주거용재산 한도액 등) PC 글꼴에 맞춰 글자 크기를 자동으로 줄이도록 수정</li>
@@ -1440,9 +1442,10 @@ function xlFit(print){
     // A4 세로 인쇄 영역을 가로·세로 모두 채움 → 왼쪽·오른쪽 여백이 같아짐
     const mm=(()=>{ const d=document.createElement("div"); d.style.cssText="position:absolute;width:100mm;height:100mm;visibility:hidden"; document.body.appendChild(d); const r=d.getBoundingClientRect().width/100; d.remove(); return r; })();
     // A4 210×297mm − 안쪽 여백 10mm×2, 아래쪽은 프린터 인쇄 불가 영역을 고려해 4mm 더 남김
-    const PW=Math.floor(190*mm), PH=Math.floor(273*mm), sx=PW/XL_NAT.w, sy=PH/XL_NAT.h;
+    const PW=Math.floor(190*mm), PH=Math.floor(270*mm), sx=PW/XL_NAT.w, sy=PH/XL_NAT.h;
     w.style.transformOrigin="0 0"; w.style.transform=`scale(${sx},${sy})`;
-    host.style.width=PW+"px"; host.style.height=PH+"px"; host.style.overflow="hidden"; host.style.margin="0 auto";
+    // 표는 270mm에 맞추고, 글꼴 차이로 조금 길어져도 잘리지 않도록 영역은 284mm까지 확보(약 5% 여유)
+    host.style.width=PW+"px"; host.style.height=Math.floor(284*mm)+"px"; host.style.overflow="hidden"; host.style.margin="0 auto";
     return;
   }
   w.style.transform=""; host.style.width=""; host.style.height=""; host.style.overflow=""; host.style.margin="";
@@ -1460,6 +1463,8 @@ q("#tYear").value = (new Date().getFullYear()>=2027?"2027":"2026");
 q("#tYear").onchange=showXl;
 window.addEventListener("resize",()=>{ if(MODE==="tblnb"||MODE==="tblpen") xlFit(false); });
 window.addEventListener("beforeprint",()=>{ if(MODE==="tblnb"||MODE==="tblpen") xlFit(true); });
+// 인쇄 화면으로 바뀐 뒤 실제 인쇄 배치로 다시 재서 맞춤
+try{ const mq=window.matchMedia("print"); const h=e=>{ if(MODE!=="tblnb"&&MODE!=="tblpen") return; xlFit(!!e.matches); }; mq.addEventListener?mq.addEventListener("change",h):mq.addListener(h); }catch(e){}
 window.addEventListener("afterprint",()=>{ if(MODE==="tblnb"||MODE==="tblpen") xlFit(false); });
 q("#btnHome").onclick=()=>setMode("home");
 q("#btnView").onclick=()=>{ if(MODE==="nb") NB.view(); else if(MODE==="pen") pView(q("#pmain").className==="v-result"?"input":"result"); };
