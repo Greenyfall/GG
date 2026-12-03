@@ -451,10 +451,10 @@ body.m-tblpen #btnCfg,body.m-tblpen #btnReset,body.m-tblpen #btnView,body.m-tblp
     <div class="grid" style="margin-top:8px">
       <label class="f"><span class="t">사업소득 (농업·임대·기타사업)</span><input class="m" data-p="biz"><span class="kr"></span></label>
       <label class="f"><span class="t">재산소득 (이자·연금소득)</span><input class="m" data-p="prop"><span class="kr"></span></label>
-      <label class="f"><span class="t">공적이전소득 (국민연금·직역연금·보훈급여 등)</span><input class="m" data-p="pub"><span class="kr"></span></label>
+      <label class="f"><span class="t">그 밖의 공적이전소득 (국민연금 유족·장애연금, 직역연금, 산재·보훈급여 등)</span><input class="m" data-p="pub"><span class="kr"></span></label>
     </div>
     <p class="note">※ 상시근로소득은 1인마다 <b>116만원</b>을 공제하고 나머지의 <b>70%</b>만 반영합니다. 일용근로·공공일자리·자활근로 소득은 넣지 않습니다.<br>
-       ※ 실제 받는 국민연금액은 <b>공적이전소득</b>에 넣어야 합니다(② 연금 수급 현황 입력과 별개). 사적이전소득은 기초연금 소득에 포함하지 않습니다.</p>
+       ※ 국민연금 <b>노령·분할·연계노령연금</b>은 ② 연금 수급 현황에 넣으면 공적이전소득으로 자동 포함되니 여기에는 넣지 않습니다. 유족·장애연금 등 그 밖의 공적연금·수당만 넣으세요. 사적이전소득은 기초연금 소득에 포함하지 않습니다.</p>
     <div style="font-size:13px;font-weight:600;margin:12px 0 4px">무료임차소득 (자녀 명의 고가주택 거주)</div>
     <div class="grid">
       <label class="f"><span class="t">거주 주택 시가표준액 (자녀 명의)</span><input class="m" data-p="freeHouse"><span class="kr"></span></label>
@@ -534,10 +534,11 @@ body.m-tblpen #btnCfg,body.m-tblpen #btnReset,body.m-tblpen #btnView,body.m-tblp
 
 <!-- 변경 이력: 파일을 고칠 때마다 맨 위에 한 줄 추가하고 최종 변경일을 바꿉니다 -->
 <footer id="changelog">
-  <div><b>최종 변경일: 2026.12.02.</b></div>
+  <div><b>최종 변경일: 2026.12.03.</b></div>
   <details>
     <summary>변경 이력</summary>
     <ul>
+      <li>2026.12.03. 기초연금: 국민연금(노령·분할·연계노령) 수령액이 소득인정액에서 빠지던 문제 수정 — 지급 중이면 급여액등 + 부양가족연금액을 공적이전소득으로 자동 포함, 미청구·정지·연기 중은 제외</li>
       <li>2026.12.02. 선정기준표 인쇄: PC 글꼴에 따라 아래쪽 1~2행이 잘리던 문제 추가 수정(잘라내기 해제, 인쇄 배치로 다시 맞춤)</li>
       <li>2026.12.02. 인쇄 시 브라우저 머리말·꼬리말(날짜·주소) 제거, 선정기준표 아래쪽이 잘리던 문제 수정</li>
       <li>2026.12.02. 선정기준표 인쇄: 왼쪽 여백을 오른쪽과 같게 맞추고 A4 용지를 가득 채우도록 변경</li>
@@ -1165,7 +1166,10 @@ function calcPension(p,c){
   const workEval = works.reduce((s,x)=>s+x.e,0);
   const freeVal=v("freeHouse"), share=Math.min(100,Math.max(0,p.freeShare===undefined?100:+p.freeShare));
   const freeInc = freeVal>=c.freeMin ? freeVal*share/100*c.freeRate/100/12 : 0;
-  const other = v("biz")+v("prop")+v("pub")+freeInc;
+  // 국민연금 노령·분할·연계노령연금: 지급 중이면 공적이전소득에 포함 (미청구·정지·연기 중은 제외)
+  const npsInc = ppl.map(i=>{ const pr=p.persons[i]; if(pr.kind!=="nps"||(pr.npsSt||"paid")!=="paid") return 0; return Math.max(0,+pr.npsAmt||0)+Math.max(0,+pr.famAmt||0); });
+  const npsIncSum = npsInc.reduce((a,b)=>a+b,0);
+  const other = v("biz")+v("prop")+v("pub")+npsIncSum+freeInc;
   const incomeEval = workEval+other;
   // 재산의 소득환산액
   const gifts = penGifts(p,c);
@@ -1203,7 +1207,7 @@ function calcPension(p,c){
     } else pays=indiv.map(x=>x.cut);
     pays=pays.map(fl10);
   }
-  return {couple,works,workEval,freeVal,share,freeInc,other,incomeEval,gifts,depAdj,gen,basic,genNet,fin,finNet,debt,net,conv,P,
+  return {couple,npsInc,npsIncSum,works,workEval,freeVal,share,freeInc,other,incomeEval,gifts,depAdj,gen,basic,genNet,fin,finNet,debt,net,conv,P,
     total,line,excluded,eligible,recips,two,indiv,sum,gap,reverse,pays,minEach,payTotal:pays.reduce((s,x)=>s+x,0)};
 }
 
@@ -1227,7 +1231,7 @@ function money(el,get,set){
 const td0=new Date(), p2=x=>String(x).padStart(2,"0");
 const TODAY=`${td0.getFullYear()}-${p2(td0.getMonth()+1)}-${p2(td0.getDate())}`;
 const PIN = { type:"single", recip:1, region:"mid", freeShare:100, baseDate:TODAY,
-  persons:[{kind:"base",work:0,npsAmt:0,aAmt:0},{kind:"base",work:0,npsAmt:0,aAmt:0}],
+  persons:[{kind:"base",work:0,npsAmt:0,aAmt:0,famAmt:0,npsSt:"paid"},{kind:"base",work:0,npsAmt:0,aAmt:0,famAmt:0,npsSt:"paid"}],
   gifts:[0,1,2].map(()=>({kind:"gen",date:"",val:0,other:0,self:0})) };
 const PKIND=[["base","기준연금액 대상 (무연금·유족/장애연금·장애인연금·기초수급자 등)"],["nps","국민연금 노령·분할·연계노령연금 수급권자"],["special","직역연금 특례 대상 (기준연금액 50%)"],["excl","직역연금 수급권자 (퇴직·유족연금 등) — 지급 제외"]];
 const WHO=["본인","배우자"];
@@ -1242,10 +1246,16 @@ function buildPersons(){
       <label class="f" style="grid-column:1/-1"><span class="t">연금 구분</span><select class="s"></select></label>
       <label class="f npsF"><span class="t">국민연금 급여액등 (부양가족연금액 제외, 월)</span><input class="m" data-x="npsAmt"><span class="kr"></span></label>
       <label class="f npsF"><span class="t">국민연금 A급여액 (월)</span><input class="m" data-x="aAmt"><span class="kr"></span></label>
-    </div>`;
+      <label class="f npsF"><span class="t">지급 상태 (소득인정액 반영 여부)</span><select class="s npsSt">
+        <option value="paid">지급 중 — 일반·조기·연기종료·분할 (소득 포함)</option>
+        <option value="stop">미청구·지급정지·연기 중 (소득 제외)</option></select></label>
+      <label class="f npsF"><span class="t">부양가족연금액 (월, 있으면)</span><input class="m" data-x="famAmt"><span class="kr"></span></label>
+    </div>
+    <p class="note npsF" style="margin:4px 0 0">※ 지급 중이면 <b>급여액등 + 부양가족연금액</b>을 공적이전소득으로 소득인정액에 자동 포함합니다. ③ 소득의 공적이전소득 칸에 다시 넣지 마세요.</p>`;
     const sel=d.querySelector("select"); PKIND.forEach(([v,t])=>{ const o=document.createElement("option"); o.value=v; o.textContent=t; sel.appendChild(o); });
     sel.value=per.kind;
     const sync=()=>d.querySelectorAll(".npsF").forEach(x=>x.hidden=per.kind!=="nps");
+    const st=d.querySelector(".npsSt"); st.value=per.npsSt||"paid"; st.onchange=()=>per.npsSt=st.value;
     sel.onchange=()=>{ per.kind=sel.value; sync(); }; sync();
     d.querySelectorAll("input[data-x]").forEach(el=>{ const k=el.dataset.x; money(el,()=>per[k],v=>per[k]=v); });
     box.appendChild(d);
@@ -1325,7 +1335,10 @@ function pRender(){
   const s=[]; const h=t=>s.push(`<tr class="h"><td colspan="2">${t}</td></tr>`); const l=(a,b,c)=>s.push(`<tr${c?` class="${c}"`:""}><td>${a}</td><td>${b}</td></tr>`);
   h("① 소득평가액 = {0.7 × (상시근로소득 − 116만원)} + 기타소득");
   r.works.forEach((x,i)=>l(`${WHO[i]} 상시근로소득 ${wn(x.w)} → (${wn(x.w)} − ${wn(PC.workDed)}) × ${PC.workRate}%`,wn(x.e)));
-  if(PIN.biz) l("사업소득",wn(PIN.biz)); if(PIN.prop) l("재산소득",wn(PIN.prop)); if(PIN.pub) l("공적이전소득",wn(PIN.pub));
+  if(PIN.biz) l("사업소득",wn(PIN.biz)); if(PIN.prop) l("재산소득",wn(PIN.prop)); r.npsInc.forEach((x,i)=>{ const pr=PIN.persons[i]; if(pr.kind!=="nps") return;
+    if((pr.npsSt||"paid")==="paid") l(`${WHO[i]} 국민연금 (공적이전소득): 급여액등 ${wn(pr.npsAmt||0)}${pr.famAmt?` + 부양가족연금 ${wn(pr.famAmt)}`:""}`,wn(x));
+    else l(`${WHO[i]} 국민연금: 미청구·정지·연기 중 → 소득 제외`,"0"); });
+  if(PIN.pub) l("그 밖의 공적이전소득",wn(PIN.pub));
   if(r.freeVal) l(r.freeInc?`무료임차소득: ${wn(r.freeVal)} × ${r.share}% × ${PC.freeRate}% ÷ 12`:`무료임차소득: 시가표준액 ${wn(r.freeVal)} (6억원 미만 → 미부과)`,wn(r.freeInc));
   l("소득평가액",wn(r.incomeEval),"tot");
   h(`② 재산의 소득환산액 = [{(일반재산 − 기본재산액) + (금융재산 − 2,000만원) − 부채} × ${PC.conv}% ÷ 12] + 고급자동차·회원권`);
@@ -1356,7 +1369,7 @@ q("#pGo").onclick=()=>pView("result"); q("#pBack").onclick=()=>pView("input");
 function pReset(){
   if(!confirm("기초연금 입력값을 모두 지울까요? (기준값은 그대로입니다)")) return;
   Object.assign(PIN,{type:"single",recip:1,region:"mid",freeShare:100,baseDate:TODAY});
-  PIN.persons.forEach(p=>Object.assign(p,{kind:"base",work:0,npsAmt:0,aAmt:0}));
+  PIN.persons.forEach(p=>Object.assign(p,{kind:"base",work:0,npsAmt:0,aAmt:0,famAmt:0,npsSt:"paid"}));
   PIN.gifts.forEach(g=>Object.assign(g,{kind:"gen",date:"",val:0,other:0,self:0}));
   document.querySelectorAll("input.m[data-p]").forEach(el=>PIN[el.dataset.p]=0); pShows.forEach(f=>f());
   q("#pType").value="single"; q("#pRegion").value="mid"; q("#pFreeShare").value=100; q("#pBaseDate").value=TODAY;
